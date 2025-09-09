@@ -269,7 +269,7 @@ if __name__ == "__main__":
             print("Error: rss_cache.json not found or empty. Cannot update.")
             exit(1)
         for feed_url in rss.get_all_feeds():
-            print(f"Updating feed: {feed_url}")
+            print(f"\nUpdating feed: {feed_url}")
             downloader = PodcastDownloader(
                 rss_url=feed_url,
                 user_agent=args.user_agent,
@@ -277,6 +277,7 @@ if __name__ == "__main__":
             )
             downloader.download()
     else:
+        print("\n")
         downloader = PodcastDownloader(
             rss_url=args.rss_url, user_agent=args.user_agent, output_dir=args.output_dir
         )
