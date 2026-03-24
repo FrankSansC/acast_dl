@@ -140,8 +140,18 @@ class PodcastDownloader:
 
     def get_audio_url(self, entry):
         for link in entry.links:
-            if link.type == "audio/mpeg":
-                return link.href
+            if (
+                link.type == "audio/x-mpeg-3"
+                or link.type == "audio/mp3"
+                or link.type == "audio/mpeg"
+            ):
+                return (link.href, "mp3")
+            elif (
+                link.type == "audio/x-m4a"
+                or link.type == "audio/m4a"
+                or link.type == "audio/mp4"
+            ):
+                return (link.href, "m4a")
         return None
 
     def download_file(self, url, dest_path):
@@ -214,28 +224,31 @@ class PodcastDownloader:
             }
 
             image_url = entry.get("image", {}).get("href", None)
-            audio_url = self.get_audio_url(entry)
+            (audio_url, audio_ext) = self.get_audio_url(entry)
 
-            filename = f"{self.sanitize_filename(metadata.get("title", ""))}.mp3"
-            if filename == ".mp3":
+            filename = f"{self.sanitize_filename(metadata.get("title", ""))}.{audio_ext}"
+            if filename == f".{audio_ext}":
                 guid = entry.get("guid", None)
                 if guid is not None:
                     print("No title found, use GUID as filename")
-                    filename = f"{guid}.mp3"
+                    filename = f"{guid}.{audio_ext}"
                 else:
                     print("No title and no episodeId, skip this episode")
                     continue
             file_path = os.path.join(podcast_dir, filename)
 
             if not audio_url:
-                print(f"Skipping '{metadata.get("link")}' (no MP3 link found)")
+                print(f"Skipping '{metadata.get("link")}' (no MP3 / M4A link found)")
                 continue
 
             if not os.path.exists(file_path):
                 if self.download_file(audio_url, file_path):
-                    self.set_metadata(file_path, metadata, image_url=image_url)
+                    if audio_ext == "mp3":
+                        self.set_metadata(file_path, metadata, image_url=image_url)
+                    else:
+                        print(f"Skipping metadata for '{metadata.get("title", "")}' (not a MP3)")
                 else:
-                    print(f"Skipping metadata for '{metadata.get("title", "")}' due to download failure.")
+                    print(f"Skipping metadata for '{metadata.get("title", "")}' (download failure)")
             else:
                 print(f"Already exists: {file_path}")
 
